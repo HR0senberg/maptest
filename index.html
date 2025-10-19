@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Навигация 1430</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-content">
+            <div class="school-logo">🚀</div>
+            <h2>ГБОУ Школа №1430</h2>
+            <p>Инициализация приложения...</p>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-left">
+            <button id="mobileMenuToggle" class="mobile-menu-toggle">☰</button>
+            <div class="logo-section">
+                <div class="school-logo">🚀</div>
+                <h1>Навигация 1430</h1>
+            </div>
+        </div>
+        <div class="header-right">
+            <button id="quickSaveBtn" class="btn btn--sm btn--outline" title="Быстрое сохранение (Ctrl+S)">
+                💾 Сохранить
+            </button>
+            <button id="quickLoadBtn" class="btn btn--sm btn--outline" title="Быстрая загрузка (Ctrl+O)">
+                📁 Загрузить
+            </button>
+            <button id="roleToggleBtn" class="btn btn--sm btn--primary">
+                👤 <span id="currentRoleText">Ученик</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <!-- Floor Management -->
+            <section class="sidebar-section">
+                <h3>Управление этажами</h3>
+                <div class="floor-list" id="floorList">
+                    <!-- Кнопки этажей будут добавляться динамически -->
+                </div>
+                <div class="floor-actions">
+                    <button class="btn btn--primary btn--sm" id="addFloorBtn">➕ Добавить этаж</button>
+                    <button class="btn btn--secondary btn--sm" id="deleteFloorBtn" style="background: var(--color-red-500); color: white;">🗑️ Удалить текущий</button>
+                </div>
+            </section>
+
+            <!-- Work Modes (Admin only) -->
+            <section class="sidebar-section admin-only" style="display: none;">
+                <h3>Режимы работы</h3>
+                <div class="mode-buttons" id="modeButtons">
+                    <button class="mode-btn active" data-mode="view" title="Просмотр карты">
+                        👁️ Просмотр
+                    </button>
+                    <button class="mode-btn" data-mode="add" title="Добавление узлов">
+                        ➕ Добавить
+                    </button>
+                    <button class="mode-btn" data-mode="edit" title="Редактирование узлов">
+                        ✏️ Редактировать
+                    </button>
+                    <button class="mode-btn" data-mode="connect" title="Соединение узлов">
+                        🔗 Соединить
+                    </button>
+                    <button class="mode-btn" data-mode="delete" title="Удаление узлов">
+                        🗑️ Удалить
+                    </button>
+                    <button class="mode-btn" data-mode="move" title="Перемещение узлов">
+                        ↔️ Переместить
+                    </button>
+                </div>
+            </section>
+
+            <!-- Node Types (Admin only) -->
+            <section class="sidebar-section admin-only node-type-group" style="display: none;">
+                <h3>Тип узла</h3>
+                <div class="node-type-buttons" id="nodeTypeButtons">
+                    <button class="node-type-btn active" data-type="room">
+                        🏫 Кабинет
+                    </button>
+                    <button class="node-type-btn" data-type="stair">
+                        🪜 Лестница
+                    </button>
+                    <button class="node-type-btn" data-type="corridor">
+                        🚪 Коридор
+                    </button>
+                    <button class="node-type-btn" data-type="exit">
+                        🚪 Выход
+                    </button>
+                </div>
+            </section>
+
+            <!-- Zoom Controls -->
+            <section class="sidebar-section">
+                <h3>🗺️ Навигация по карте</h3>
+                
+                <div class="button-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); margin-bottom: var(--space-12);">
+                    <button id="zoomInBtn" class="btn btn--sm">➕</button>
+                    <button id="zoomOutBtn" class="btn btn--sm">➖</button>
+                    <button id="zoomResetBtn" class="btn btn--sm">🔄</button>
+                    <button id="centerMapBtn" class="btn btn--primary btn--sm">🎯 Центр</button>
+                </div>
+            </section>
+
+            <!-- QR Scanner -->
+            <section class="sidebar-section">
+                <h3>QR-сканер</h3>
+                <button id="qrScanBtn" class="btn btn--primary btn--full-width">
+                    📱 Сканировать QR
+                </button>
+            </section>
+
+            <!-- Route Planning -->
+            <section class="sidebar-section">
+                <h3>Планирование маршрута</h3>
+                <div class="form-group">
+                    <label class="form-label">Откуда:</label>
+                    <select id="routeFromSelect" class="form-control">
+                        <option value="">Выберите точку</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Куда:</label>
+                    <select id="routeToSelect" class="form-control">
+                        <option value="">Выберите точку</option>
+                    </select>
+                </div>
+                <div class="route-buttons">
+                    <button id="buildRouteBtn" class="btn btn--primary btn--sm">📍 Построить</button>
+                    <button id="clearRouteBtn" class="btn btn--secondary btn--sm">🗑️ Очистить</button>
+                </div>
+            </section>
+
+            <!-- Voice Navigation -->
+            <section class="sidebar-section">
+                <h3>Голосовая навигация</h3>
+                <div class="voice-controls">
+                    <button id="voiceStartBtn" class="btn btn--primary btn--sm">🎤 Старт</button>
+                    <button id="voiceStopBtn" class="btn btn--secondary btn--sm" disabled>⏹️ Стоп</button>
+                </div>
+                <div class="voice-navigation">
+                    <button id="prevInstructionBtn" class="btn btn--sm" disabled>⬅️</button>
+                    <button id="repeatInstructionBtn" class="btn btn--sm" disabled>🔁</button>
+                    <button id="nextInstructionBtn" class="btn btn--sm" disabled>➡️</button>
+                </div>
+                <div id="subtitles" class="subtitles" style="display: none;"></div>
+            </section>
+
+            <!-- Voice Settings -->
+            <section class="sidebar-section">
+                <h3>Настройки голоса</h3>
+                <div class="form-group">
+                    <label class="form-label">Голос:</label>
+                    <select id="voiceSelect" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Скорость: <span id="rateValue">0.9</span></label>
+                    <input type="range" id="rateSlider" class="range-input" min="0.5" max="2" step="0.1" value="0.9">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Тон: <span id="pitchValue">1.0</span></label>
+                    <input type="range" id="pitchSlider" class="range-input" min="0.5" max="2" step="0.1" value="1.0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Громкость: <span id="volumeValue">1.0</span></label>
+                    <input type="range" id="volumeSlider" class="range-input" min="0" max="1" step="0.1" value="1.0">
+                </div>
+            </section>
+
+            <!-- Distance Settings -->
+            <section class="sidebar-section">
+                <h3>⚙️ Настройки расчёта</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">Масштаб (пикс/м): <span id="scaleValue">5.0</span></label>
+                    <input type="range" id="scaleRatio" min="1" max="20" step="0.5" value="5" class="range-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Скорость ходьбы (м/с): <span id="walkSpeedValue">1.2</span></label>
+                    <input type="range" id="walkSpeed" min="0.8" max="2.0" step="0.1" value="1.2" class="range-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Интервал шагов (м):</label>
+                    <input type="number" id="stepIntervalInput" class="form-control" value="10" min="5" max="50">
+                </div>
+            </section>
+
+            <!-- Grid & Calculation Settings -->
+            <section class="sidebar-section">
+                <h3>📐 Сетка и настройки</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="showGridCheckbox" style="margin-right: 8px;">
+                        Показать сетку
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        Размер ячейки: 
+                        <span id="gridSizeValue">50</span> пикс.
+                    </label>
+                    <input 
+                        type="range" 
+                        id="gridSizeSlider" 
+                        min="10" 
+                        max="200" 
+                        step="10" 
+                        value="50" 
+                        class="range-input"
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        Прозрачность сетки: 
+                        <span id="gridOpacityValue">30%</span>
+                    </label>
+                    <input 
+                        type="range" 
+                        id="gridOpacitySlider" 
+                        min="10" 
+                        max="100" 
+                        step="5" 
+                        value="30" 
+                        class="range-input"
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="snapToGridCheckbox" style="margin-right: 8px;">
+                        Привязка к сетке
+                    </label>
+                </div>
+                
+                <hr style="margin: 12px 0; border: none; border-top: 1px solid var(--color-border);">
+                
+                <h4>⚙️ Расчёт расстояний</h4>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        Масштаб: 
+                        <span id="scaleRatioValue">5.0</span> пикс/метр
+                    </label>
+                    <input 
+                        type="range" 
+                        id="scaleRatioSlider" 
+                        min="1" 
+                        max="20" 
+                        step="0.5" 
+                        value="5" 
+                        class="range-input"
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        Скорость ходьбы: 
+                        <span id="walkSpeedValue">1.2</span> м/с
+                    </label>
+                    <input 
+                        type="range" 
+                        id="walkSpeedSlider" 
+                        min="0.8" 
+                        max="2.0" 
+                        step="0.1" 
+                        value="1.2" 
+                        class="range-input"
+                    >
+                </div>
+                
+                <div class="info-box" style="margin-top: 8px; padding: 8px; background: var(--color-bg-1); border-radius: var(--radius-base); font-size: var(--font-size-sm); color: var(--color-text-secondary);">
+                    💡 Сетка помогает точно размещать узлы. 
+                    Используйте масштаб для калибровки по реальным размерам.
+                </div>
+            </section>
+
+            <!-- Map Management (Admin only) -->
+            <section class="sidebar-section admin-only" style="display: none;">
+                <h3>Управление картой</h3>
+                <div class="map-controls">
+                    <button id="saveMapBtn" class="btn btn--primary btn--sm">💾 Сохранить</button>
+                    <button id="loadMapBtn" class="btn btn--secondary btn--sm">📁 Загрузить</button>
+                </div>
+                <button id="clearAllBtn" class="btn btn--outline btn--sm btn--full-width">
+                    🗑️ Очистить всё
+                </button>
+                <button id="downloadReadmeBtn" class="btn btn--secondary btn--sm btn--full-width">
+                    📄 Скачать README
+                </button>
+            </section>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-label">Этаж:</span>
+                    <span id="currentFloorIndicator" class="status-value">1</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Масштаб:</span>
+                    <span id="zoomIndicator" class="status-value">100%</span>
+                </div>
+                <div class="status-item" id="routeDistance" style="display: none;">
+                    <span class="status-label">Расстояние:</span>
+                    <span id="routeDistanceValue" class="status-value">0м</span>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="canvas-container" id="canvasContainer">
+                <canvas id="mapCanvas"></canvas>
+                <div class="route-info" id="routeInfo" style="display: none; position: absolute; top: 80px; right: 20px; z-index: 50;"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notifications -->
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <!-- Modals -->
+    <!-- Role Selection Modal -->
+    <div id="roleModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h2>Выберите роль</h2>
+            <p>Выберите режим использования приложения:</p>
+            <div class="role-buttons">
+                <button id="studentRoleBtn" class="btn btn--primary btn--lg">
+                    👨‍🎓 Ученик
+                    <small>Просмотр карты и навигация</small>
+                </button>
+                <button id="adminRoleBtn" class="btn btn--secondary btn--lg">
+                    👨‍💼 Администратор
+                    <small>Управление картой</small>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h2>Вход администратора</h2>
+            <p>Введите пароль для доступа к функциям администратора:</p>
+            <div class="form-group">
+                <input type="password" id="adminPasswordInput" class="form-control" placeholder="Пароль" autocomplete="current-password">
+            </div>
+            <div class="modal-buttons">
+                <button id="adminLoginBtn" class="btn btn--primary">Войти</button>
+                <button id="adminCancelBtn" class="btn btn--secondary">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Scanner Modal -->
+    <div id="qrModal" class="modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>QR-сканер</h2>
+                <button id="qrCloseBtn" class="modal-close">&times;</button>
+            </div>
+            <div class="qr-scanner-container">
+                <div id="qrReader"></div>
+                <p class="qr-instructions">Наведите камеру на QR-код узла для быстрого перехода</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Node Edit Modal -->
+    <div id="nodeEditModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Редактирование узла</h2>
+                <button id="nodeEditCloseBtn" class="modal-close">&times;</button>
+            </div>
+            <form id="nodeEditForm">
+                <input type="hidden" id="nodeId" value="">
+                <div class="form-group">
+                    <label class="form-label">Название:</label>
+                    <input type="text" id="nodeName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Информация:</label>
+                    <textarea id="nodeInfo" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">QR-код:</label>
+                    <input type="text" id="nodeQR" class="form-control">
+                </div>
+                <div class="form-group" id="connectsToFloorGroup" style="display: none;">
+                    <label class="form-label">Ведет на этаж:</label>
+                    <select id="nodeFloor" class="form-control">
+                        <option value="">Не указано</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                    </select>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn btn--primary">Сохранить</button>
+                    <button type="button" id="nodeEditCancelBtn" class="btn btn--secondary">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Edit Modal (Alternative ID) -->
+    <div id="editModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Редактирование узла</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form>
+                <input type="hidden" id="nodeId" value="">
+                <div class="form-group">
+                    <label class="form-label">Название:</label>
+                    <input type="text" id="nodeName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Информация:</label>
+                    <textarea id="nodeInfo" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">QR-код:</label>
+                    <input type="text" id="nodeQR" class="form-control">
+                </div>
+                <div class="form-group" style="display: none;">
+                    <label class="form-label">Ведет на этаж:</label>
+                    <select id="nodeFloor" class="form-control">
+                        <option value="">Не указано</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                    </select>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn btn--primary">Сохранить</button>
+                    <button type="button" class="btn btn--secondary">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h2 id="confirmTitle">Подтверждение</h2>
+            <p id="confirmMessage">Вы уверены?</p>
+            <div class="modal-buttons">
+                <button id="confirmYesBtn" class="btn btn--primary">Да</button>
+                <button id="confirmNoBtn" class="btn btn--secondary">Нет</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loadingModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="loading-content">
+                <div class="loading-spinner"></div>
+                <p id="loadingText">Загрузка...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden File Input for Loading -->
+    <input type="file" id="mapFileInput" accept=".json" style="display: none;">
+
+    <script src="app.js"></script>
+</body>
+</html>
